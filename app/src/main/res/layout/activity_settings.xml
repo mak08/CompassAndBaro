@@ -255,6 +255,12 @@
                 android:text="@string/mmhg" />
         </RadioGroup>
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/normalize_pressure_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/normalize_pressure" />
+
         <TextView
             style="@style/SettingsHeader"
             android:text="@string/height_unit" />

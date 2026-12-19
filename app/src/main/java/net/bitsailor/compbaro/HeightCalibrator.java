@@ -230,14 +230,19 @@ public class HeightCalibrator {
             return; // reset() was called meanwhile
         }
         long now = System.currentTimeMillis();
-        if (qnhPa == null) {
+        if (qnhPa == null || !Float.isFinite(qnhPa) || !Float.isFinite(latestPa)
+                || latestPa <= 0f) {
             failWeather();
             return;
         }
         busy = false;
         pending = false;
-        double height = 44330.0 * (1.0 - Math.pow(latestPa / qnhPa, 1.0 / 5.255));
-        prefs.storeReference(qnhPa, Float.isNaN(latestPa) ? 0 : height, now);
+        double height = heightFor(latestPa, qnhPa);
+        if (!Double.isFinite(height)) {
+            failWeather();
+            return;
+        }
+        prefs.storeReference(qnhPa, height, now);
         nextAttemptMs = now + WEATHER_INTERVAL_MS;
         listener.onCalibrationStatusChanged();
     }
@@ -284,6 +289,15 @@ public class HeightCalibrator {
     /** International barometric formula, solved for sea-level pressure. */
     static double seaLevelFor(double pa, double heightM) {
         return pa / Math.pow(1.0 - heightM / 44330.0, 5.255);
+    }
+
+    /** International barometric formula, solved for height. Both pressures are in Pa. */
+    static double heightFor(double pa, double seaLevelPa) {
+        if (!Double.isFinite(pa) || !Double.isFinite(seaLevelPa)
+                || pa <= 0 || seaLevelPa <= 0) {
+            return Double.NaN;
+        }
+        return 44330.0 * (1.0 - Math.pow(pa / seaLevelPa, 1.0 / 5.255));
     }
 
     private String unitLabel() {

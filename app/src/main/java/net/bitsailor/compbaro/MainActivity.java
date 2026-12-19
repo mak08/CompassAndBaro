@@ -33,6 +33,7 @@ public class MainActivity extends AppCompatActivity
 
     private SensorManager sensorManager;
     private Sensor rotationSensor;
+    private Sensor magneticSensor;
     private Sensor pressureSensor;
     private Prefs prefs;
     private GestureDetector gestures;
@@ -52,6 +53,7 @@ public class MainActivity extends AppCompatActivity
     private HeightCalibrator calibrator;
     private boolean hasPressureData;
     private int compassAccuracy = -1;
+    private boolean hasMagneticAccuracy;
 
     private final float[] rotation = new float[9];
     private final float[] remapped = new float[9];
@@ -86,6 +88,7 @@ public class MainActivity extends AppCompatActivity
         calibrator = new HeightCalibrator(this, prefs, this);
         sensorManager = getSystemService(SensorManager.class);
         rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+        magneticSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
         pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
 
         compass.setOnClickListener(v -> {
@@ -185,6 +188,11 @@ public class MainActivity extends AppCompatActivity
         if (rotationSensor != null) {
             sensorManager.registerListener(this, rotationSensor, SensorManager.SENSOR_DELAY_GAME);
         }
+        hasMagneticAccuracy = false;
+        compassAccuracy = -1;
+        if (magneticSensor != null) {
+            sensorManager.registerListener(this, magneticSensor, SensorManager.SENSOR_DELAY_NORMAL);
+        }
         if (pressureSensor != null) {
             sensorManager.registerListener(this, pressureSensor, SensorManager.SENSOR_DELAY_NORMAL);
         } else {
@@ -258,7 +266,7 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onCalibrationStatusChanged() {
-        refreshGraph();
+        refreshReadings();
         refreshStatus();
     }
 
@@ -306,15 +314,24 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void refreshUnits() {
-        heightUnitView.setText(prefs.isImperial() ? R.string.unit_ft_long : R.string.unit_m_long);
+        heightUnitView.setText(prefs.isImperial() ? R.string.unit_ft : R.string.unit_m);
         pressureUnitView.setText(prefs.getPressureUnit().label);
+    }
+
+    private float pressureForDisplay(float measuredPa) {
+        return prefs.isPressureNormalizationEnabled()
+                ? (float) HeightCalibrator.seaLevelFor(
+                        measuredPa, prefs.getNormalizationHeightMeters())
+                : measuredPa;
     }
 
     private void refreshReadings() {
         refreshUnits();
         if (!Float.isNaN(smoothedPa)) {
-            pressureView.setText(prefs.getPressureUnit().formatValue(smoothedPa));
-            float height = SensorManager.getAltitude(prefs.getReferencePa() / 100f, smoothedPa / 100f);
+            pressureView.setText(prefs.getPressureUnit().formatValue(
+                    pressureForDisplay(smoothedPa)));
+            float height = (float) HeightCalibrator.heightFor(
+                    smoothedPa, prefs.getReferencePa());
             heightView.setText(prefs.formatHeight(height));
         }
         refreshGraph();
@@ -327,8 +344,10 @@ public class MainActivity extends AppCompatActivity
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
-            setCompassAccuracy(event.accuracy);
+            setRotationAccuracy(event.accuracy);
             updateCompass(event.values);
+        } else if (event.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
+            setMagneticAccuracy(event.accuracy);
         } else if (event.sensor.getType() == Sensor.TYPE_PRESSURE) {
             updatePressure(event.values[0] * 100f);
         }
@@ -356,18 +375,21 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void updatePressure(float pa) {
+        if (!Float.isFinite(pa) || pa <= 0f) {
+            return;
+        }
         smoothedPa = Float.isNaN(smoothedPa)
                 ? pa : smoothedPa + PRESSURE_SMOOTHING * (pa - smoothedPa);
 
         calibrator.onPressure(smoothedPa);
         float seaLevelPa = prefs.getReferencePa();
-        float height = SensorManager.getAltitude(seaLevelPa / 100f, smoothedPa / 100f);
+        float height = (float) HeightCalibrator.heightFor(smoothedPa, seaLevelPa);
 
         if (!hasPressureData) {
             hasPressureData = true;
             refreshStatus();
         }
-        pressureView.setText(prefs.getPressureUnit().formatValue(smoothedPa));
+        pressureView.setText(prefs.getPressureUnit().formatValue(pressureForDisplay(smoothedPa)));
         heightView.setText(prefs.formatHeight(height));
 
         if (PressureHistory.add(this, System.currentTimeMillis(), smoothedPa,
@@ -379,8 +401,21 @@ public class MainActivity extends AppCompatActivity
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
         if (sensor.getType() == Sensor.TYPE_ROTATION_VECTOR) {
+            setRotationAccuracy(accuracy);
+        } else if (sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
+            setMagneticAccuracy(accuracy);
+        }
+    }
+
+    private void setRotationAccuracy(int accuracy) {
+        if (!hasMagneticAccuracy) {
             setCompassAccuracy(accuracy);
         }
+    }
+
+    private void setMagneticAccuracy(int accuracy) {
+        hasMagneticAccuracy = true;
+        setCompassAccuracy(accuracy);
     }
 
     private void setCompassAccuracy(int accuracy) {

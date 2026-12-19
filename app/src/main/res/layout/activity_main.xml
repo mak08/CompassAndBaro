@@ -79,6 +79,7 @@
                     android:id="@+id/pressure_unit"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAllCaps="false"
                     style="@style/FieldLabel" />
             </LinearLayout>
             <LinearLayout
@@ -109,6 +110,7 @@
                     android:id="@+id/height_unit"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:textAllCaps="false"
                     style="@style/FieldLabel" />
             </LinearLayout>
 

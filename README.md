@@ -6,6 +6,7 @@ An Android app that shows a compass and barometric data (pressure and height) on
 
 - **Compass** with a rotating dial and a live heading readout, using the rotation-vector sensor. By default the scale is aligned with true north using the magnetic declination; a red triangle marks magnetic north and a bronze one true north.
 - **Pressure and height** fields, derived from the device barometer.
+- The pressure field is normalized to sea level by default using the calibrated height. Standard-atmosphere calibration assumes sea level (0 m). Turn off normalization in Settings to show measured pressure.
 - **Pressure history graph** with pressure (left), height (right) and time (bottom) scales. The span is 30 minutes to 24 hours, and history is stored on the device.
 - **Height calibration:** standard atmosphere, manual height, GPS altitude, or sea-level pressure from a weather service ([Open-Meteo](https://open-meteo.com)). Calibration can run at app start or continuously.
 - **Background recording** of pressure (every 10 minutes) for up to 24 hours, even when the app is closed.

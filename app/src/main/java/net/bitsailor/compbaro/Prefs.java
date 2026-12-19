@@ -23,6 +23,7 @@ public final class Prefs {
     private static final String KEY_HEIGHT_M = "manual_height_m";
     private static final String KEY_IMPERIAL = "imperial";
     private static final String KEY_PRESSURE_UNIT = "pressure_unit";
+    private static final String KEY_NORMALIZE_PRESSURE = "normalize_pressure";
     private static final String KEY_HISTORY_MIN = "history_minutes";
     private static final String KEY_SEA_LEVEL = "sea_level_pa";
     private static final String KEY_SEA_LEVEL_SOURCE = "sea_level_source";
@@ -150,6 +151,27 @@ public final class Prefs {
 
     public void setPressureUnit(PressureUnit unit) {
         sp.edit().putString(KEY_PRESSURE_UNIT, unit.name()).apply();
+    }
+
+    public boolean isPressureNormalizationEnabled() {
+        return sp.getBoolean(KEY_NORMALIZE_PRESSURE, true);
+    }
+
+    public void setPressureNormalizationEnabled(boolean enabled) {
+        sp.edit().putBoolean(KEY_NORMALIZE_PRESSURE, enabled).apply();
+    }
+
+    /** Height used to normalize a pressure reading to sea level, in metres. */
+    public double getNormalizationHeightMeters() {
+        switch (getHeightMode()) {
+            case MANUAL:
+                return getManualHeightMeters();
+            case GPS:
+            case WEATHER:
+                return hasReference() ? sp.getFloat(KEY_LAST_HEIGHT_M, 0f) : 0f;
+            default:
+                return 0;
+        }
     }
 
     /** True while background recording is switched on and its 24 hours have not elapsed. */

@@ -111,9 +111,9 @@ public class CompassView extends View {
         markerPath.close();
         canvas.drawPath(markerPath, trueNorth);
 
-        // Magnetic north lies "declination" degrees west of true north when declination is east.
+        // Magnetic north lies "declination" degrees east (clockwise) of true north when declination is east.
         canvas.save();
-        canvas.rotate(-declination, cx, cy);
+        canvas.rotate(declination, cx, cy);
         drawMarker(canvas, cx, cy - r, unit * 0.9f, unit * 0.9f, north);
         canvas.restore();
         for (int i = 0; i < 4; i++) {

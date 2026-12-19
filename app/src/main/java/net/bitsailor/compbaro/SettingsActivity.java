@@ -5,6 +5,7 @@ import android.text.InputType;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -21,6 +22,9 @@ public class SettingsActivity extends AppCompatActivity {
     private RadioGroup heightUnitGroup;
     private android.widget.CompoundButton recordingSwitch;
     private GestureDetector gestures;
+    private float downX;
+    private float downY;
+    private boolean gestureCancelled;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +86,11 @@ public class SettingsActivity extends AppCompatActivity {
         });
         findViewById(R.id.help_button).setOnClickListener(v -> showHelp());
         heightUnitGroup.check(prefs.isImperial() ? R.id.height_imperial : R.id.height_metric);
+        android.widget.CompoundButton normalizePressureSwitch =
+                findViewById(R.id.normalize_pressure_switch);
+        normalizePressureSwitch.setChecked(prefs.isPressureNormalizationEnabled());
+        normalizePressureSwitch.setOnCheckedChangeListener((button, checked) ->
+                prefs.setPressureNormalizationEnabled(checked));
         switch (prefs.getPressureUnit()) {
             case ATM:
                 pressureGroup.check(R.id.pressure_atm);
@@ -182,6 +191,30 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         gestures.onTouchEvent(event);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getX();
+                downY = event.getY();
+                gestureCancelled = false;
+                break;
+            case MotionEvent.ACTION_MOVE:
+                float dx = event.getX() - downX;
+                float dy = event.getY() - downY;
+                if (!gestureCancelled && Math.abs(dx) > ViewConfiguration.get(this).getScaledTouchSlop()
+                        && Math.abs(dx) > Math.abs(dy)) {
+                    gestureCancelled = true;
+                    MotionEvent cancel = MotionEvent.obtain(event);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                }
+                break;
+            default:
+                break;
+        }
+        if (gestureCancelled) {
+            return true;
+        }
         return super.dispatchTouchEvent(event);
     }
 

@@ -10,8 +10,8 @@
     <string name="unit_m">m</string>
     <string name="unit_ft">ft</string>
     <string name="settings">Settings</string>
-    <string name="height_calibration">Height calibration</string>
-    <string name="calibration_auto">Standard atmosphere</string>
+    <string name="height_calibration">Pressure calibration</string>
+    <string name="calibration_auto">Off</string>
     <string name="calibration_manual">Manual (enter current height)</string>
     <string name="calibration_gps">GPS altitude</string>
     <string name="calibration_weather">Weather service (sea-level pressure)</string>
@@ -31,6 +31,7 @@
     <string name="history_24h">24 hours</string>
     <string name="pressure_unit">Pressure unit</string>
     <string name="hpa">hPa</string>
+    <string name="normalize_pressure">Normalize pressure to sea level</string>
     <string name="atm">atm</string>
     <string name="mmhg">mmHg</string>
     <string name="calibration_timing">Calibrate (GPS / weather)</string>
@@ -67,19 +68,19 @@
     <string name="status_weather_ok">Height: calibrated by weather service at %1$s</string>
     <string name="status_weather_failed">Height: weather service unavailable, using last reference</string>
     <string name="help_text"><![CDATA[
-<h2>Height calibration</h2>
+<h2>Pressure calibration</h2>
 <p>The height is computed from the barometric pressure and a sea-level reference pressure. The options differ in how that reference is found.</p>
 <ul>
-<li><b>Standard atmosphere:</b> uses a fixed 1013.25 hPa. No setup needed, but real sea-level pressure varies with the weather, so the absolute height can be off by 250 m or more, and weather changes look like height changes.</li>
+<li><b>Off:</b> no pressure calibration; a fixed standard-atmosphere pressure of 1013.25 hPa is used. No setup needed, but real sea-level pressure varies with the weather, so the absolute height can be off by 250 m or more, and weather changes look like height changes.</li>
 <li><b>Manual:</b> you enter your current height and the app calibrates against it. Accurate as long as the weather stays stable; recalibrate when it changes. The field starts with the last calibrated height, or 100 m.</li>
 <li><b>GPS altitude:</b> the reference is recalibrated from the GPS altitude (mean-sea-level altitude on Android 14 and later). Needs location permission and a view of the sky; fixes with a poor vertical accuracy are ignored.</li>
 <li><b>Weather service:</b> the current sea-level pressure for your location is fetched from open-meteo.com. Needs location permission and an internet connection. Only your approximate coordinates are sent.</li>
 </ul>
-<p>If GPS or the service is unavailable, the last reference is kept; before the first one, the standard atmosphere is used.</p>
+<p>If GPS or the service is unavailable, the last reference is kept; before the first one, Off (standard atmosphere) is used.</p>
 
 <h2>Calibrate (GPS / weather)</h2>
 <ul>
-<li><b>At app start:</b> calibration runs once when the app starts and again whenever you change the mode. Use <b>Calibrate now</b> to repeat it at any time; in manual mode it recalibrates to the entered height. The button is disabled for the standard atmosphere and for continuous calibration.</li>
+<li><b>At app start:</b> calibration runs once when the app starts and again whenever you change the mode. Use <b>Calibrate now</b> to repeat it at any time; in manual mode it recalibrates to the entered height. The button is disabled when pressure calibration is Off and for continuous calibration.</li>
 <li><b>Continuous:</b> GPS calibration repeats about every 10 minutes and weather calibration about every 30 minutes while the app is open.</li>
 </ul>
 
@@ -97,7 +98,7 @@
 <p><b>Pressure up</b> (the default) draws higher pressure towards the top of the chart, so the height scale on the right increases downwards. <b>Height up</b> inverts the chart so that height increases upwards and pressure downwards.</p>
 
 <h2>Pressure unit</h2>
-<p>hPa, atm or mmHg. Applies to the pressure field and the graph. </p>
+<p>hPa, atm or mmHg. Applies to the pressure field and the graph. The pressure field is normalized to sea level by default, using the calibrated height (standard atmosphere assumes a height of 0 m). Switch off <b>Normalize pressure to sea level</b> to show the measured sensor pressure instead. The history graph continues to show measured pressure.</p>
 
 <h2>Height unit</h2>
 <p>Metric (metres) or imperial (feet). Applies to the height field, the manual height and the graph.</p>
