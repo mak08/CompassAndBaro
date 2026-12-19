@@ -316,6 +316,8 @@ public class MainActivity extends AppCompatActivity
     private void refreshUnits() {
         heightUnitView.setText(prefs.isImperial() ? R.string.unit_ft : R.string.unit_m);
         pressureUnitView.setText(prefs.getPressureUnit().label);
+        pressureView.setTextColor(getColor(prefs.isPressureNormalizationEnabled()
+                ? R.color.sea_foam : R.color.navy_900));
     }
 
     private float pressureForDisplay(float measuredPa) {
