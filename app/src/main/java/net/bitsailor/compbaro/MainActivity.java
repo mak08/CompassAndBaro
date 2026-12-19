@@ -10,6 +10,8 @@ import android.hardware.SensorManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -25,6 +27,10 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity
         implements SensorEventListener, HeightCalibrator.Listener {
@@ -47,6 +53,8 @@ public class MainActivity extends AppCompatActivity
     private TextView pressureView;
     private TextView heightUnitView;
     private TextView pressureUnitView;
+    private TextView dateView;
+    private TextView timeView;
     private TextView baroStatusView;
     private TextView compassStatusView;
     private TextView calibrationStatusView;
@@ -62,6 +70,14 @@ public class MainActivity extends AppCompatActivity
     private boolean azimuthInitialized;
 
     private float smoothedPa = Float.NaN;
+    private final Handler clockHandler = new Handler(Looper.getMainLooper());
+    private final Runnable clockUpdater = new Runnable() {
+        @Override
+        public void run() {
+            updateDateTime();
+            clockHandler.postDelayed(this, 1000L);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +97,8 @@ public class MainActivity extends AppCompatActivity
         pressureView = findViewById(R.id.pressure_value);
         heightUnitView = findViewById(R.id.height_unit);
         pressureUnitView = findViewById(R.id.pressure_unit);
+        dateView = findViewById(R.id.date_value);
+        timeView = findViewById(R.id.time_value);
         baroStatusView = findViewById(R.id.status_baro);
         compassStatusView = findViewById(R.id.status_compass);
         calibrationStatusView = findViewById(R.id.status_calibration);
@@ -182,6 +200,8 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onResume() {
         super.onResume();
+        clockHandler.removeCallbacks(clockUpdater);
+        clockUpdater.run();
         if (prefs.isBackgroundRecording()) {
             PressureRecordingService.start(this);
         }
@@ -259,6 +279,7 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onPause() {
         super.onPause();
+        clockHandler.removeCallbacks(clockUpdater);
         sensorManager.unregisterListener(this);
         calibrator.reset();
         PressureHistory.save(this);
@@ -318,6 +339,14 @@ public class MainActivity extends AppCompatActivity
         pressureUnitView.setText(prefs.getPressureUnit().label);
         pressureView.setTextColor(getColor(prefs.isPressureNormalizationEnabled()
                 ? R.color.sea_foam : R.color.navy_900));
+    }
+
+    private void updateDateTime() {
+        Locale locale = Locale.getDefault();
+        String timePattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "jmmss");
+        Date now = new Date();
+        dateView.setText(new SimpleDateFormat("yyyy-MM-dd", locale).format(now));
+        timeView.setText(new SimpleDateFormat(timePattern, locale).format(now));
     }
 
     private float pressureForDisplay(float measuredPa) {
